@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dota 2 Pro Guide</title>
+    <style>
+        :root {
+            --bg-color: #0b0e11;
+            --card-bg: #1a1f24;
+            --accent-color: #e63946;
+            --text-color: #e0e0e0;
+            --modal-bg: rgba(0, 0, 0, 0.9);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 { color: var(--accent-color); text-transform: uppercase; letter-spacing: 2px; }
+
+        /* Search Bar */
+        #searchBar {
+            width: 80%;
+            max-width: 500px;
+            padding: 12px 20px;
+            border-radius: 25px;
+            border: none;
+            background: var(--card-bg);
+            color: white;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+            outline: 2px solid transparent;
+            transition: 0.3s;
+        }
+        #searchBar:focus { outline: 2px solid var(--accent-color); }
+
+        /* Hero Grid */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .hero-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .hero-item:hover { transform: scale(1.1); }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%; /* گرد کردن آواتار */
+            border: 3px solid var(--accent-color);
+            object-fit: cover;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .hero-name {
+            margin-top: 8px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--modal-bg);
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 5% auto;
+            padding: 30px;
+            border: 1px solid var(--accent-color);
+            width: 80%;
+            max-width: 800px;
+            border-radius: 15px;
+            position: relative;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: var(--accent-color);
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-box {
+            background: #252b31;
+            padding: 15px;
+            border-radius: 10px;
+            border-right: 4px solid var(--accent-color);
+        }
+
+        .info-box h3 { margin-top: 0; color: var(--accent-color); font-size: 1.1rem; }
+        .info-box p { font-size: 0.95rem; line-height: 1.6; color: #ccc; }
+
+        @media (max-width: 600px) {
+            .modal-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Dota 2 Hero Analyzer</h1>
+    <input type="text" id="searchBar" placeholder="جستجوی نام هیرو..." onkeyup="searchHero()">
+
+    <div class="hero-grid" id="heroGrid">
+        <!-- Heroes will be injected here by JS -->
+    </div>
+
+    <!-- Modal Structure -->
+    <div id="heroModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalHeroName" style="color: var(--accent-color); text-align: center;">Hero Name</h2>
+            
+            <div class="modal-grid">
+                <div class="info-box">
+                    <h3>🚫 Counter Heroes</h3>
+                    <p id="counterHeroes"></p>
+                </div>
+                <div class="info-box">
+                    <h3>⚔️ Counter Items</h3>
+                    <p id="counterItems"></p>
+                </div>
+                <div class="info-box">
+                    <h3>🛣️ Lane Strategy</h3>
+                    <p id="laneStrategy"></p>
+                </div>
+                <div class="info-box">
+                    <h3>💥 Teamfight Role</h3>
+                    <p id="teamfightRole"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // دیتابیس هیروها (این بخش را میتوانی کامل کنی)
+        const heroes = [
+            {
+                name: "Pudge",
+                image: "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png",
+                counters: "Slark, Nyx Assassin, Templar Assassin",
+                items: "Ghost Scepter, Force Staff, Eul's Scepter",
+                lane: "معمولاً در موقعیت Offlane بازی می‌کند. سعی کن با Hook فاصله را حفظ کنی.",
+                teamfight: "اولویت اول (Priority 1) برای ایجاد آشوب و شکار هست‌های آسیب‌پذیر."
+            },
+            {
+                name: "Anti-Mage",
+                image: "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/anti_mage.png",
+                counters: "Axe, Legion Commander, Slardar",
+                items: "Black King Bar, Manta Style, Battle Fury",
+                lane: "در موقعیت Safelane بازی می‌کند. تمرکز بر فارم سریع و مدیریت ماناست.",
+                teamfight: "اولویت دوم. باید در درگیری‌ها با Blink وارد شده و هدف اصلی را از کار بیندازد."
+            },
+            {
+                name: "Crystal Maiden",
+                image: "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crystal_maiden.png",
+                counters: "Storm Spirit, Ember Spirit, Spectre",
+                items: "Force Staff, Glimmer Cape, Aghanim's Scepter",
+                lane: "Position 5 Support. تمرکز بر کنترل منطقه و کمک به فارم با Mana Aura.",
+                teamfight: "اولویت بسیار بالا (بسیار آسیب‌پذیر). باید از پشت خطوط دشمن کنترل ایجاد کند."
+            }
+            // هیروهای دیگر را اینجا اضافه کن...
+        ];
+
+        const heroGrid = document.getElementById('heroGrid');
+        const modal = document.getElementById('heroModal');
+
+        // نمایش اولیه هیروها
+        function displayHeroes(data) {
+            heroGrid.innerHTML = '';
+            data.forEach(hero => {
+                const div = document.createElement('div');
+                div.className = 'hero-item';
+                div.onclick = () => openModal(hero);
+                div.innerHTML = `
+                    <img src="${hero.image}" class="avatar" alt="${hero.name}">
+                    <div class="hero-name">${hero.name}</div>
+                `;
+                heroGrid.appendChild(div);
+            });
+        }
+
+        // قابلیت جستجو
+        function searchHero() {
+            const term = document.getElementById('searchBar').value.toLowerCase();
+            const filtered = heroes.filter(h => h.name.toLowerCase().includes(term));
+            displayHeroes(filtered);
+        }
+
+        // مدیریت پنجره بازشو
+        function openModal(hero) {
+            document.getElementById('modalHeroName').innerText = hero.name;
+            document.getElementById('counterHeroes').innerText = hero.counters;
+            document.getElementById('counterItems').innerText = hero.items;
+            document.getElementById('laneStrategy').innerText = hero.lane;
+            document.getElementById('teamfightRole').innerText = hero.teamfight;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            modal.style.display = "none";
+        }
+
+        // بستن مودال با کلیک روی فضای بیرون
+        window.onclick = function(event) {
+            if (event.target == modal) closeModal();
+        }
+
+        // اجرای اولیه
+        displayHeroes(heroes);
+    </script>
+</body>
+</html>
